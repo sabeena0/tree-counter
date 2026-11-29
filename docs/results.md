@@ -77,3 +77,28 @@ Findings and caveats:
 - Image licenses in the metadata: CC-BY 4.0 for most images (3,979 of 4,169 in
   train, 423 of 439 in test); the rest are listed as unknown or have no license
   name. Neither the data nor the trained weights are redistributed here.
+
+  ## Full-image check (OAM-TCD test split, tiled inference)
+
+20 random test images (2048x2048 px, licence marked CC-BY 4.0), counted with SAHI
+tiled inference (640 px tiles, 10% overlap, NMS iou 0.7) at conf 0.30, a threshold
+fixed beforehand on validation tiles. True counts are the `tree` annotations per image.
+
+| Measure | Value |
+|---|---|
+| True trees (20 images) | 1,415 |
+| Predicted at conf 0.30 | 1,175 (bias -17.0%) |
+| Mean absolute error per image | 30.0 trees (average image: 70.8 trees) |
+| Images with at least 20 true trees (14) | mean abs. error about 39%, median about 44% |
+| For information: conf 0.25 | 1,416 predicted (bias +0.1%), 27.6 trees/image |
+
+Observations:
+- Totals are close, but per-image counts are only roughly right: overcounts
+  and undercounts cancel in the sum.
+- Dense images are undercounted (e.g. 354 true vs 212 predicted, 252 vs 199).
+- A few images are overcounted (6 true vs 69 predicted, 143 vs 226); possible
+  causes are unlabelled trees or non-tree vegetation.
+- Percentage errors on images with very few true trees are unstable and are
+  not reported. The 0.25 row is shown only to illustrate threshold sensitivity;
+  it was not used for the reported result.
+- Only 20 images: an estimate, not a precise accuracy.
