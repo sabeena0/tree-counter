@@ -28,3 +28,52 @@ the model may partly rely on them and the scores above would be optimistic.
 This dependence was not measured. The main model is therefore trained on
 OAM-TCD (clean images) instead, and the Roboflow baseline is kept only as a
 documented comparison.
+
+## Main model: YOLOv8s on OAM-TCD
+
+Dataset: OAM-TCD (Zenodo record 11617167, "OAM-TCD: A globally diverse dataset
+of high-resolution tree cover maps"), 2048x2048 px images at 10 cm/px with COCO
+annotations. Only the main archives (images, train, test) were used, and only
+the `tree` category (individual trees); `canopy` (groups of crowns) was dropped.
+800 images were sampled at random (fixed seed) from the 4,169 training images
+and cut into overlapping 640x640 tiles (64 px overlap). Validation is a 10%
+share of the surveys, split by survey id to avoid leakage. The test split is
+the dataset's 439 held-out images (4,105 tiles).
+
+| Split | Tiles | Trees |
+|---|---|---|
+| train | 7,040 | 65,581 |
+| valid | 1,026 | 11,377 |
+| test | 4,105 | 39,182 |
+
+Training: yolov8s.pt, stopped by early stopping after 39 epochs (max 40, best
+at epoch 29), batch 16, max_det 1000, flips only. Colab T4, 1.33 hours.
+
+| Split | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Validation (best epoch) | 0.581 | 0.605 | 0.601 | 0.332 |
+| Test | 0.566 | 0.555 | 0.568 | 0.319 |
+
+Counting: the confidence threshold was chosen on validation tiles only
+(iou 0.7). At 0.30 the validation bias was -4.8% (mean error 5.09 trees/tile),
+the best of 0.20 to 0.50.
+
+Test counting at conf 0.30: 39,182 true vs 29,002 predicted (bias -26.0%),
+mean absolute error 4.67 trees per tile.
+
+| True trees per tile | Tiles | True | Predicted | Bias | MAE |
+|---|---|---|---|---|---|
+| 0-5 | 2,050 | 4,293 | 4,543 | +5.8% | 1.53 |
+| 6-15 | 1,249 | 12,123 | 10,207 | -15.8% | 4.72 |
+| 16+ | 806 | 22,766 | 14,252 | -37.4% | 12.56 |
+
+Findings and caveats:
+- The model undercounts dense stands (-37% in tiles with 16+ trees), which hold
+  58% of the test trees, so the overall bias is negative.
+- The threshold tuned on validation (-4.8%) did not transfer to the test split
+  (-26.0%); counting calibration is dataset dependent.
+- Labels were made by non-expert annotators, and groups of crowns (`canopy`)
+  were excluded, so some real trees count as false positives or misses.
+- Image licenses in the metadata: CC-BY 4.0 for most images (3,979 of 4,169 in
+  train, 423 of 439 in test); the rest are listed as unknown or have no license
+  name. Neither the data nor the trained weights are redistributed here.
