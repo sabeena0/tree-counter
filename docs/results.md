@@ -102,3 +102,31 @@ Observations:
   not reported. The 0.25 row is shown only to illustrate threshold sensitivity;
   it was not used for the reported result.
 - Only 20 images: an estimate, not a precise accuracy.
+
+## Green cover: classical vegetation-index baseline vs OAM-TCD tree-cover masks
+
+150 random OAM-TCD images (no training involved, so no leakage), scored at half
+resolution. A mask pixel counts as tree cover if it is not black (individual
+trees and closed canopy). Pure-black no-data padding is ignored.
+
+| Variant | IoU | F1 | Cover MAE (pts) | Bias (pts) | Corr |
+|---|---|---|---|---|---|
+| ExG, Otsu, padding included | 0.342 | 0.510 | 27.4 | +14.6 | 0.17 |
+| ExG, Otsu, padding ignored | 0.332 | 0.499 | 28.4 | +15.0 | 0.12 |
+| ExGR, Otsu, padding ignored | 0.308 | 0.471 | 27.8 | +9.6 | 0.00 |
+| ExG, fixed threshold 0.06 | 0.407 | 0.579 | 27.5 | +19.6 | 0.45 |
+| ExG, fixed threshold 0.08 | 0.408 | 0.580 | 24.9 | +14.4 | 0.44 |
+| ExG, fixed threshold 0.10 | 0.404 | 0.576 | 22.7 | +9.5 | 0.45 |
+
+(True cover: median 17.3%, mean 27.0%.)
+
+Findings:
+- Per-image Otsu thresholding always splits an image into two groups, so its
+  cover estimate hardly tracks true cover (correlation 0.0 to 0.17). A fixed
+  ExG threshold is clearly better (correlation about 0.45).
+- Ignoring the black no-data padding did not change the aggregate results.
+- Even the best setting (ExG > 0.10) is weak: about 23 points of error per
+  image. Green vegetation is not the same as trees (grass, crops, shrubs are
+  green), and dormant or damaged trees are not green.
+- The fixed threshold was chosen among four values on the same 150 images, so
+  these figures are slightly optimistic.
