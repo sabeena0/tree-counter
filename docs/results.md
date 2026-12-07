@@ -130,3 +130,31 @@ Findings:
   green), and dormant or damaged trees are not green.
 - The fixed threshold was chosen among four values on the same 150 images, so
   these figures are slightly optimistic.
+  ## Tree cover: pretrained SegFormer-b0 vs classical ExG (OAM-TCD test split)
+
+Model: `restor/tcd-segformer-mit-b0`, a pretrained model released by the OAM-TCD
+authors (trained on the OAM-TCD training images; not trained by us). Evaluated
+on 40 random images (2048x2048) from the held-out test split, scored against the
+dataset's tree-cover masks (non-black = tree or canopy), no-data padding ignored.
+Inference in 1024 px tiles on a Colab CPU: about 15 s per image for the whole
+evaluation loop (the larger b5 variant took about 105 s per image).
+
+| Method | IoU | Prec | Rec | F1 | Cover MAE (pts) | Bias (pts) | Corr |
+|---|---|---|---|---|---|---|---|
+| SegFormer-b0 (pretrained) | 0.840 | 0.904 | 0.923 | 0.913 | 2.3 | +0.8 | 0.99 |
+| ExG, fixed threshold 0.10 | 0.481 | 0.606 | 0.700 | 0.650 | 20.5 | +4.6 | 0.50 |
+
+(True cover in these images: median 29.9%, mean 34.9%.)
+
+Caveats:
+- Agreement with the annotators' masks is not independent ground truth; the
+  masks were made by non-experts and the model was trained on the same labelling.
+- The model is trained for 10 cm/px imagery; other resolutions are unreliable.
+- Only 40 test images; figures are estimates.
+- SegFormer is under NVIDIA's research license and the model was trained on
+  CC BY-NC imagery; used here for academic purposes only. Citation: Veitch-
+  Michaelis et al., "OAM-TCD: A globally diverse dataset of high-resolution tree
+  cover maps", NeurIPS 2024 Datasets and Benchmarks.
+- The ExG baseline scored higher here (IoU 0.48) than on the 150 random
+  images (0.40) because the samples differ (this test sample has more tree
+  cover); the two ExG results are not directly comparable.
