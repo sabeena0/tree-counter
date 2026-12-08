@@ -158,3 +158,45 @@ Caveats:
 - The ExG baseline scored higher here (IoU 0.48) than on the 150 random
   images (0.40) because the samples differ (this test sample has more tree
   cover); the two ExG results are not directly comparable.
+
+  ## Single-image cross-dataset observation (anecdotal)
+
+On one Roboflow test image (48 labelled trees, assumed 10 cm/px): the OAM-TCD
+model found 7 trees at conf 0.30 and 27 at conf 0.10; the Roboflow-trained
+model found 47 at conf 0.30. Resampling the image to a different assumed
+resolution (20 and 30 cm/px) did not help (4 and 5 trees). Interpretation:
+the OAM-TCD model's confidence scores do not transfer to this image source,
+and it still misses about half of the trees. One image only; see the
+cross-dataset table for the systematic comparison.
+
+## Cross-dataset generalisation (YOLOv8s, test splits)
+
+Each model was evaluated on its own test split and on the other dataset's test
+split (Ultralytics val, max_det 1000).
+
+| Trained on | Tested on | P | R | mAP50 | mAP50-95 |
+|---|---|---|---|---|---|
+| Roboflow | Roboflow test | 0.897 | 0.817 | 0.872 | 0.395 |
+| Roboflow | OAM-TCD test | 0.218 | 0.160 | 0.097 | 0.030 |
+| OAM-TCD | Roboflow test | 0.303 | 0.134 | 0.125 | 0.038 |
+| OAM-TCD | OAM-TCD test | 0.566 | 0.555 | 0.567 | 0.320 |
+
+(The matching pairs differ slightly from the earlier runs, 0.872 vs 0.876 and
+0.567 vs 0.568, because a newer Ultralytics version was installed.)
+
+Findings:
+- Neither model transfers: mAP50 falls by about 89% (Roboflow model) and 78%
+  (OAM-TCD model) on the other dataset.
+- Within-dataset scores therefore do not predict performance on imagery from
+  another source. Claims are limited to OAM-TCD-style imagery (10 cm/px RGB).
+
+Caveats:
+- The datasets differ in imagery (source, resolution, season) and labelling
+  conventions (box tightness, handling of touching trees); mAP at IoU 0.5 is
+  sensitive to the latter. Counting can degrade less than mAP (on one Roboflow
+  image the OAM-TCD model found 27 of 48 labelled trees at conf 0.10).
+- The Roboflow images carry red marks on the labelled trees, which may help the
+  Roboflow model on its own data and not transfer; this was not tested directly.
+- The Roboflow test split contains only 9 distinct photos.
+- Proposed remedy (not done): train on more varied data (full OAM-TCD plus other
+  sources).
